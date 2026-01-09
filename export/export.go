@@ -55,8 +55,6 @@ type Opts struct {
 	Username string
 	Password string
 	Format   ExportFormat
-	//OutputFile string
-	//InternetMagic bool
 
 	StartTime time.Time
 	EndTime   time.Time
@@ -68,9 +66,9 @@ func (o *Opts) Parse() (err error) {
 		return fmt.Errorf("invalid type %s", o.Type)
 	}
 
-	//if o.Format.Validate() == false {
-	//	return fmt.Errorf("invalid format %s", o.Format)
-	//}
+	if o.Format.Validate() == false {
+		return fmt.Errorf("invalid format %s", o.Format)
+	}
 
 	startTime, err := parseTime(o.Start)
 	if err != nil {
@@ -85,11 +83,8 @@ func (o *Opts) Parse() (err error) {
 	o.EndTime = *endTime
 
 	if endTime.Sub(*startTime).Microseconds() < 0 {
-		fmt.Println(startTime)
-		fmt.Println(endTime)
 		return fmt.Errorf("the start must be before or the same as the end time")
 	}
-	o.StartTime = *startTime
 
 	return nil
 }
@@ -113,13 +108,11 @@ func parseTime(s string) (*time.Time, error) {
 		if d != 0 {
 			switch matches[0][2] {
 			case "d", "D":
-
 				t = t.AddDate(0, 0, -1*int(d))
 			case "m", "M":
 				t = t.AddDate(0, -1*int(d), 0)
 			case "y", "Y":
-				t = t.AddDate(0, 0, -1*int(d))
-
+				t = t.AddDate(-1*int(d), 0, 0)
 			default:
 				return nil, fmt.Errorf("invalid unit %s", matches[0][2])
 			}
@@ -131,7 +124,7 @@ func parseTime(s string) (*time.Time, error) {
 	// Assuming time format.
 	t, err := time.Parse(time.RFC3339, s)
 	if err != nil {
-		return nil, fmt.Errorf("invalid time format")
+		return nil, fmt.Errorf("invalid time format for %q, expected RFC3339 (e.g., 2006-01-02T15:04:05Z) or relative format (e.g., -7d, -1m, -1y)", s)
 	}
 	return &t, nil
 
@@ -172,7 +165,7 @@ func Run(opt Opts) (string, error) {
 
 			jsonStr, err := json.Marshal(data)
 			if err != nil {
-				return "", fmt.Errorf("mashalling json: %s", err)
+				return "", fmt.Errorf("marshalling json: %s", err)
 			}
 			return string(jsonStr), nil
 		}
